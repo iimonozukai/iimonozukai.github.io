@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>連携コード — Iimono Zukai AutoPoster</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #faf8f5;
+        --text: #1a1a1a;
+        --text-secondary: #5c5c5c;
+        --border: #e6e2dc;
+        --accent: #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121110;
+          --surface: #1a1917;
+          --text: #ece9e4;
+          --text-secondary: #a8a29a;
+          --border: #2e2b28;
+          --accent: #f08a7a;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", sans-serif;
+        line-height: 1.75;
+        font-size: 16px;
+      }
+      .page { max-width: 720px; margin: 0 auto; padding: 48px 24px 72px; }
+      .app-label { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; font-weight: 700; }
+      h1 { font-size: 26px; line-height: 1.3; margin: 0 0 14px; font-weight: 700; }
+      p { margin: 0 0 14px; }
+      .muted { color: var(--text-secondary); font-size: 14.5px; }
+      .codebox {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin: 18px 0;
+        word-break: break-all;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 15px;
+      }
+      button {
+        appearance: none;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #ffffff;
+        border-radius: 999px;
+        padding: 10px 22px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        margin: 4px 8px 4px 0;
+      }
+      button.secondary { background: transparent; color: var(--accent); }
+      .hidden { display: none; }
+      .warn { color: var(--accent); font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <p class="app-label">Iimono Zukai AutoPoster</p>
+
+      <div id="view-code" class="hidden">
+        <h1>連携コードが発行されました</h1>
+        <p>Pinterest との連携を完了するには、下のコード（または、このページの URL 全体）を、アプリの設定画面「Pinterest 連携」の入力欄に貼ってください。</p>
+        <div class="codebox" id="code-value"></div>
+        <button id="copy-code" type="button">コードをコピー</button>
+        <button id="copy-url" type="button" class="secondary">URL 全体をコピー</button>
+        <p class="muted" id="copy-done"></p>
+        <p class="warn">このコードは連携専用です。他の人に教えたり、SNS 等に貼ったりしないでください。貼り付けが終わったら、このタブは閉じて大丈夫です。</p>
+      </div>
+
+      <div id="view-error" class="hidden">
+        <h1>連携が完了しませんでした</h1>
+        <p>Pinterest 側で認可がキャンセルされたか、エラーが発生しました。アプリの設定画面に戻って、もう一度「連携する」からやり直してください。</p>
+        <div class="codebox" id="error-value"></div>
+      </div>
+
+      <div id="view-top">
+        <h1>Pinterest 連携の戻り先ページです</h1>
+        <p class="muted">このページは、Iimono Zukai AutoPoster と Pinterest を連携するときの戻り先（コールバック）専用です。アプリの設定画面から連携を開始すると、認可のあとにこのページへ戻ってきて、連携コードが表示されます。通常の閲覧用ページではありません。</p>
+        <p class="muted">アプリの紹介は <a href="https://iimonozukai.github.io/">トップページ</a> をご覧ください。</p>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var code = params.get("code");
+        var error = params.get("error");
+        var viewTop = document.getElementById("view-top");
+        var viewCode = document.getElementById("view-code");
+        var viewError = document.getElementById("view-error");
+
+        function copyText(text, doneEl) {
+          function done() { doneEl.textContent = "コピーしました。アプリの設定画面に貼ってください。"; }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () {
+              window.prompt("コピーできない場合は、こちらを長押し／選択してコピーしてください", text);
+            });
+          } else {
+            window.prompt("こちらをコピーしてください", text);
+          }
+        }
+
+        if (code) {
+          viewTop.classList.add("hidden");
+          document.getElementById("code-value").textContent = code;
+          viewCode.classList.remove("hidden");
+          var doneEl = document.getElementById("copy-done");
+          document.getElementById("copy-code").addEventListener("click", function () { copyText(code, doneEl); });
+          document.getElementById("copy-url").addEventListener("click", function () { copyText(window.location.href, doneEl); });
+        } else if (error) {
+          viewTop.classList.add("hidden");
+          var desc = params.get("error_description") || "";
+          document.getElementById("error-value").textContent = error + (desc ? " — " + desc : "");
+          viewError.classList.remove("hidden");
+        }
+      })();
+    </script>
+  </body>
+</html>
